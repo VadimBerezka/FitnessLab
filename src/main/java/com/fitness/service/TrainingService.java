@@ -4,40 +4,67 @@ import com.fitness.model.Client;
 import com.fitness.model.Training;
 import com.fitness.notification.NotificationService;
 import com.fitness.repository.TrainingRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 
 public class TrainingService {
     private final TrainingRepository repository;
     private final NotificationService notificationService;
-    private static final Logger logger = LoggerFactory.getLogger(TrainingService.class);
+
+    // Метрики
+    private final Counter operationsTotal;
+    private final Counter successTotal;
+    private final Counter errorsTotal;
+    private final Counter noSeatsTotal;
+
     public TrainingService(TrainingRepository repository,
-                           NotificationService notificationService) {
+                           NotificationService notificationService,
+                           MeterRegistry meterRegistry) { // <-- новая зависимость
         this.repository = repository;
         this.notificationService = notificationService;
+
+        // Регистрируем счётчики
+        this.operationsTotal = Counter.builder("fitness.enroll.operations")
+                .description("Total enrollment attempts")
+                .register(meterRegistry);
+
+        this.successTotal = Counter.builder("fitness.enroll.success")
+                .description("Successful enrollments")
+                .register(meterRegistry);
+
+        this.errorsTotal = Counter.builder("fitness.enroll.errors")
+                .description("Failed enrollments")
+                .register(meterRegistry);
+
+        this.noSeatsTotal = Counter.builder("fitness.enroll.no_seats")
+                .description("Rejected because no seats available")
+                .register(meterRegistry);
     }
 
     public boolean enrollClient(String trainingId, Client client) {
-        logger.info("Attempt to sign up a client {} for a training session {}", client.getName(), trainingId);
-        // Попытка записи клиента {} на тренировку {}
+        operationsTotal.increment(); // каждая попытка — операция
+
         Training training = repository.findById(trainingId)
-                .orElseThrow(() -> new IllegalArgumentException("Training session not found:" + trainingId));
+                .orElseThrow(() -> {
+                    errorsTotal.increment(); // ошибка: тренировка не найдена
+                    return new IllegalArgumentException("Тренировка не найдена: " + trainingId);
+                });
 
         if (training.isFull()) {
-            logger.warn("Refusal to register: there are no empty seats at the training {}", trainingId);
-            // Отказ в записи: на тренировке {} нет свободных мест
-            notificationService.notify("Refusal: for training \"" + training.getTitle() + "\" There are no more seats.");
+            errorsTotal.increment();    // ошибка
+            noSeatsTotal.increment();   // индивидуальная метрика: нет мест
+            notificationService.notify("Отказ: нет мест (макс. " + training.getMaxParticipants() + ").");
             return false;
         }
 
         boolean added = training.addParticipant(client);
         if (added) {
             repository.save(training);
-            logger.info("Client {} successfully signed up for training {}", client.getName(), trainingId);
-            notificationService.notify("Client " + client.getName() + " signed up for \"" + training.getTitle() + "\".");
+            successTotal.increment();   // успех
+            notificationService.notify("Клиент " + client.getName() + " записан.");
         } else {
-            logger.error("Recording error: client {} has already been signed up for training {}", client.getName(), trainingId);
-            notificationService.notify("Client " + client.getName() + " It's already been recorded.");
+            errorsTotal.increment();    // ошибка: уже записан
+            notificationService.notify("Клиент " + client.getName() + " уже записан.");
         }
         return added;
     }

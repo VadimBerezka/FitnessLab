@@ -1,3 +1,5 @@
 target/
+.idea/workspace.xml
+config/local.properties
 .idea/
 *.iml
