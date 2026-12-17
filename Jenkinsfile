@@ -49,17 +49,11 @@ if errorlevel 1 exit /b 1
 if not exist "%DEPLOY_DIR%\\config" mkdir "%DEPLOY_DIR%\\config"
 if errorlevel 1 exit /b 1
 if exist "%DEPLOY_DIR%\\application.jar" (
-  copy /Y "%DEPLOY_DIR%\\application.jar" "%DEPLOY_DIR%\\backup\\previous-application.jar"
+  powershell -NoProfile -Command "Copy-Item -LiteralPath $env:DEPLOY_DIR\\application.jar -Destination $env:DEPLOY_DIR\\backup\\previous-application.jar -Force -ErrorAction Stop"
   if errorlevel 1 (echo ERROR: could not back up previous JAR & exit /b 1)
   echo BACKUP_CREATED %DEPLOY_DIR%\\backup\\previous-application.jar
 )
-copy /Y "config\\dev.properties" "%DEPLOY_DIR%\\config\\dev.properties"
-if errorlevel 1 goto deployFailed
-copy /Y "config\\test.properties" "%DEPLOY_DIR%\\config\\test.properties"
-if errorlevel 1 goto deployFailed
-copy /Y "config\\invalid.properties" "%DEPLOY_DIR%\\config\\invalid.properties"
-if errorlevel 1 goto deployFailed
-copy /Y "target\\%APP_JAR%" "%DEPLOY_DIR%\\application.jar"
+powershell -NoProfile -Command "Copy-Item -LiteralPath config\\dev.properties -Destination $env:DEPLOY_DIR\\config\\dev.properties -Force -ErrorAction Stop; Copy-Item -LiteralPath config\\test.properties -Destination $env:DEPLOY_DIR\\config\\test.properties -Force -ErrorAction Stop; Copy-Item -LiteralPath config\\invalid.properties -Destination $env:DEPLOY_DIR\\config\\invalid.properties -Force -ErrorAction Stop; Copy-Item -LiteralPath ('target\\' + $env:APP_JAR) -Destination $env:DEPLOY_DIR\\application.jar -Force -ErrorAction Stop"
 if errorlevel 1 goto deployFailed
 if not exist "%DEPLOY_DIR%\\application.jar" (echo ERROR: deployed JAR is missing & exit /b 1)
 echo DEPLOY_OK directory=%DEPLOY_DIR% environment=%APP_ENV%
@@ -67,7 +61,7 @@ exit /b 0
 :deployFailed
 echo DEPLOY_FAILED; restoring the previous JAR if available
 if exist "%DEPLOY_DIR%\\backup\\previous-application.jar" (
-  copy /Y "%DEPLOY_DIR%\\backup\\previous-application.jar" "%DEPLOY_DIR%\\application.jar"
+  powershell -NoProfile -Command "Copy-Item -LiteralPath $env:DEPLOY_DIR\\backup\\previous-application.jar -Destination $env:DEPLOY_DIR\\application.jar -Force -ErrorAction Stop"
   if errorlevel 1 (echo DEPLOY_ROLLBACK_FAILED & exit /b 1)
 ) else (
   if exist "%DEPLOY_DIR%\\application.jar" del /Q "%DEPLOY_DIR%\\application.jar"
