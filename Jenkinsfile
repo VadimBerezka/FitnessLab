@@ -25,6 +25,16 @@ pipeline {
                 }
             }
         }
+        stage('Reject invalid config as expected') {
+            steps {
+                bat 'call "%MAVEN_HOME%\\bin\\mvn.cmd" -q exec:java -Dexec.mainClass=com.fitness.config.ConfigCheck -Dexec.args="config/invalid.properties --expect-invalid"'
+            }
+        }
+        stage('Show selected environment behavior') {
+            steps {
+                bat 'java -jar target/fitness-lab-1.0-SNAPSHOT.jar config/%APP_ENV%.properties --once'
+            }
+        }
     }
     post {
         always {
