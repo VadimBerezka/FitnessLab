@@ -6,10 +6,14 @@ import com.fitness.notification.NotificationService;
 import com.fitness.repository.TrainingRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.HashMap;
+import java.util.Map;
 
 public class TrainingService {
     private final TrainingRepository repository;
     private final NotificationService notificationService;
+    private final int maxActiveBookingsPerClient;
+    private final Map<String, Integer> activeBookingsByClient = new HashMap<>();
 
     // Метрики
     private final Counter operationsTotal;
@@ -20,8 +24,17 @@ public class TrainingService {
     public TrainingService(TrainingRepository repository,
                            NotificationService notificationService,
                            MeterRegistry meterRegistry) { // <-- новая зависимость
+        this(repository, notificationService, meterRegistry, Integer.MAX_VALUE);
+    }
+
+    public TrainingService(TrainingRepository repository,
+                           NotificationService notificationService,
+                           MeterRegistry meterRegistry,
+                           int maxActiveBookingsPerClient) {
         this.repository = repository;
         this.notificationService = notificationService;
+        if (maxActiveBookingsPerClient <= 0) throw new IllegalArgumentException("maxActiveBookingsPerClient must be greater than zero");
+        this.maxActiveBookingsPerClient = maxActiveBookingsPerClient;
 
         // Регистрируем счётчики
         this.operationsTotal = Counter.builder("fitness.enroll.operations")
@@ -57,9 +70,24 @@ public class TrainingService {
             return false;
         }
 
+        if (training.hasParticipant(client)) {
+            errorsTotal.increment();
+            notificationService.notify("Client " + client.getName() + " is already enrolled.");
+            return false;
+        }
+
+        int activeBookings = activeBookingsByClient.getOrDefault(client.getId(), 0);
+        if (activeBookings >= maxActiveBookingsPerClient) {
+            errorsTotal.increment();
+            notificationService.notify("Enrollment rejected: client booking limit reached (limit "
+                    + maxActiveBookingsPerClient + ").");
+            return false;
+        }
+
         boolean added = training.addParticipant(client);
         if (added) {
             repository.save(training);
+            activeBookingsByClient.put(client.getId(), activeBookings + 1);
             successTotal.increment();   // успех
             notificationService.notify("Client " + client.getName() + " enrolled successfully.");
         } else {

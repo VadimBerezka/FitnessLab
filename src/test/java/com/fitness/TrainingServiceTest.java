@@ -68,4 +68,17 @@ class TrainingServiceTest {
         assertEquals(2, training.getParticipants().size());
         assertTrue(spy.lastMessage.contains("no seats available"));
     }
+
+    @Test
+    void shouldRejectClientWhenActiveBookingLimitIsReached() {
+        Training secondTraining = new Training("TR2", "Pilates",
+                new Trainer("T2", "Morgan", "Pilates"), 2);
+        repository.save(secondTraining);
+        service = new TrainingService(repository, spy, new SimpleMeterRegistry(), 1);
+        Client client = new Client("C9", "Taylor");
+
+        assertTrue(service.enrollClient("TR1", client));
+        assertFalse(service.enrollClient("TR2", client));
+        assertTrue(spy.lastMessage.contains("client booking limit reached"));
+    }
 }

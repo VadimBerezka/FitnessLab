@@ -19,7 +19,10 @@ public final class ConfigCheck {
         String secret = System.getenv("FITNESS_ADMIN_SECRET");
         if (secret == null || secret.isBlank()) throw new IllegalArgumentException("Jenkins test credential was not provided");
         if (!authorizeTrainingEdit(secret, secret)) throw new IllegalArgumentException("Test administrative operation is not authorized");
-        System.out.println("config: env=" + config.environment() + ", maxParticipants=" + config.maxParticipants() + ", durationMinutes=" + config.durationMinutes());
+        System.out.println("CONFIG_OK environment=" + config.environment()
+                + " maxParticipants=" + config.maxParticipants()
+                + " maxActiveBookingsPerClient=" + config.maxActiveBookingsPerClient()
+                + " durationMinutes=" + config.durationMinutes());
     }
 
     static boolean authorizeTrainingEdit(String suppliedSecret, String expectedSecret) {

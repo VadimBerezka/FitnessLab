@@ -21,8 +21,10 @@ public final class ConfigLoader {
         }
         int maxParticipants = positiveInt(properties, "fitness.maxParticipants");
         int durationMinutes = positiveInt(properties, "fitness.durationMinutes");
+        int maxActiveBookingsPerClient = positiveInt(properties, "fitness.maxActiveBookingsPerClient");
         int metricsPort = port(properties, "metrics.port");
-        return new AppConfig(environment, maxParticipants, durationMinutes, metricsPort);
+        return new AppConfig(environment, maxParticipants, durationMinutes,
+                maxActiveBookingsPerClient, metricsPort);
     }
 
     private static String required(Properties properties, String key) {
