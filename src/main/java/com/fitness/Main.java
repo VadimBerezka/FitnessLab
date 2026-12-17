@@ -15,45 +15,45 @@ public class Main {
         String configPath = args.length > 0 ? args[0] : "config/" + System.getenv().getOrDefault("APP_ENV", "dev") + ".properties";
         boolean runOnce = args.length > 1 && "--once".equals(args[1]);
         AppConfig config = ConfigLoader.load(configPath);
-        // 1. Создаём реестр метрик Prometheus
+        // 1. Create the Prometheus metrics registry.
         PrometheusMeterRegistry meterRegistry =
                 new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
 
-        // 2. Запускаем HTTP-сервер для /metrics
+        // 2. Start the HTTP server for /metrics.
         MetricsServer metricsServer = new MetricsServer(meterRegistry, config.metricsPort());
 
-        // 3. Собираем зависимости
+        // 3. Assemble dependencies.
         TrainingRepository repository = new InMemoryTrainingRepository();
         NotificationService notifier = new ConsoleNotificationService();
         TrainingService service = new TrainingService(repository, notifier, meterRegistry);
 
-        // 4. Демонстрация операций
-        Trainer trainer = new Trainer("T1", "Иван", "Йога");
-        Training yoga = new Training("TR1", "Йога", trainer, config.maxParticipants(), config.durationMinutes());
+        // 4. Demonstrate enrollment operations.
+        Trainer trainer = new Trainer("T1", "Alex", "Yoga");
+        Training yoga = new Training("TR1", "Yoga", trainer, config.maxParticipants(), config.durationMinutes());
         repository.save(yoga);
 
         LocalTime startsAt = LocalTime.of(18, 0);
-        System.out.println("Тренировка: " + startsAt + "–" + startsAt.plusMinutes(yoga.getDurationMinutes())
-                + " (" + yoga.getDurationMinutes() + " мин.)");
-        System.out.println("--- Демонстрация записи: окружение=" + config.environment()
-                + ", лимит=" + config.maxParticipants() + " ---");
-        Client firstClient = new Client("C1", "Клиент1");
-        System.out.println("Попытка 1: запись клиента " + firstClient.getName());
+        System.out.println("Training schedule: " + startsAt + "-" + startsAt.plusMinutes(yoga.getDurationMinutes())
+                + " (" + yoga.getDurationMinutes() + " minutes)");
+        System.out.println("--- Enrollment demo: environment=" + config.environment()
+                + ", capacity=" + config.maxParticipants() + " ---");
+        Client firstClient = new Client("C1", "Client1");
+        System.out.println("Attempt 1: enroll " + firstClient.getName());
         service.enrollClient("TR1", firstClient);
-        System.out.println("Повторная запись первого клиента (ожидается отказ)");
+        System.out.println("Duplicate enrollment for Client1 (expected rejection)");
         service.enrollClient("TR1", firstClient);
         for (int i = 2; i <= config.maxParticipants(); i++) {
-            Client client = new Client("C" + i, "Клиент" + i);
-            System.out.println("Попытка " + i + ": запись клиента " + client.getName());
+            Client client = new Client("C" + i, "Client" + i);
+            System.out.println("Attempt " + i + ": enroll " + client.getName());
             service.enrollClient("TR1", client);
         }
-        System.out.println("Попытка " + (config.maxParticipants() + 1) + ": запись сверх лимита");
-        service.enrollClient("TR1", new Client("C-extra", "Сверхлимитный клиент"));
+        System.out.println("Attempt " + (config.maxParticipants() + 1) + ": enrollment over capacity");
+        service.enrollClient("TR1", new Client("C-extra", "ExtraClient"));
 
-        System.out.println("Приложение работает. Метрики: http://localhost:" + metricsServer.getPort() + "/metrics");
-        System.out.println("Окружение: " + config.environment() + ", максимум участников: " + config.maxParticipants());
+        System.out.println("Application is running. Metrics: http://localhost:" + metricsServer.getPort() + "/metrics");
+        System.out.println("Environment: " + config.environment() + ", max participants: " + config.maxParticipants());
         if (!runOnce) {
-            System.out.println("Нажми Enter для выхода...");
+            System.out.println("Press Enter to exit...");
             System.in.read();
         }
 

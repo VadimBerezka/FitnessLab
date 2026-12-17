@@ -43,7 +43,7 @@ class TrainingServiceTest {
         boolean result = service.enrollClient("TR1", new Client("C1", "Анна"));
         assertTrue(result);
         assertEquals(1, training.getParticipants().size());
-        assertTrue(spy.lastMessage.contains("записан"));
+        assertTrue(spy.lastMessage.contains("enrolled successfully"));
     }
 
     @Test
@@ -54,7 +54,7 @@ class TrainingServiceTest {
 
         assertFalse(second);
         assertEquals(1, training.getParticipants().size());
-        assertTrue(spy.lastMessage.contains("уже записан"));
+        assertTrue(spy.lastMessage.contains("already enrolled"));
     }
 
     @Test
@@ -66,6 +66,6 @@ class TrainingServiceTest {
 
         assertFalse(third);
         assertEquals(2, training.getParticipants().size());
-        assertTrue(spy.lastMessage.contains("нет мест"));
+        assertTrue(spy.lastMessage.contains("no seats available"));
     }
 }

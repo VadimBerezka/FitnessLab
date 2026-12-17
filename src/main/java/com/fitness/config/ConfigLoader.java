@@ -13,11 +13,11 @@ public final class ConfigLoader {
         try (var input = Files.newInputStream(Path.of(file))) {
             properties.load(input);
         } catch (IOException e) {
-            throw new IllegalArgumentException("Не удалось загрузить конфигурацию: " + file, e);
+            throw new IllegalArgumentException("Unable to load configuration: " + file, e);
         }
         String environment = required(properties, "app.environment");
         if (!environment.equals("dev") && !environment.equals("test")) {
-            throw new IllegalArgumentException("app.environment должен быть dev или test");
+            throw new IllegalArgumentException("app.environment must be dev or test");
         }
         int maxParticipants = positiveInt(properties, "fitness.maxParticipants");
         int durationMinutes = positiveInt(properties, "fitness.durationMinutes");
@@ -27,7 +27,7 @@ public final class ConfigLoader {
 
     private static String required(Properties properties, String key) {
         String value = properties.getProperty(key);
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("Обязательный параметр отсутствует: " + key);
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Required property is missing: " + key);
         return value.trim();
     }
 
@@ -35,10 +35,10 @@ public final class ConfigLoader {
         String value = required(properties, key);
         try {
             int parsed = Integer.parseInt(value);
-            if (parsed <= 0) throw new IllegalArgumentException(key + " должен быть больше нуля");
+            if (parsed <= 0) throw new IllegalArgumentException(key + " must be greater than zero");
             return parsed;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(key + " должен быть целым числом", e);
+            throw new IllegalArgumentException(key + " must be an integer", e);
         }
     }
 
@@ -46,10 +46,10 @@ public final class ConfigLoader {
         String value = properties.getProperty(key, "0").trim();
         try {
             int parsed = Integer.parseInt(value);
-            if (parsed < 0 || parsed > 65535) throw new IllegalArgumentException(key + " должен быть от 0 до 65535");
+            if (parsed < 0 || parsed > 65535) throw new IllegalArgumentException(key + " must be between 0 and 65535");
             return parsed;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(key + " должен быть целым числом", e);
+            throw new IllegalArgumentException(key + " must be an integer", e);
         }
     }
 }

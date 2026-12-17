@@ -47,13 +47,13 @@ public class TrainingService {
         Training training = repository.findById(trainingId)
                 .orElseThrow(() -> {
                     errorsTotal.increment(); // ошибка: тренировка не найдена
-                    return new IllegalArgumentException("Тренировка не найдена: " + trainingId);
+                    return new IllegalArgumentException("Training not found: " + trainingId);
                 });
 
         if (training.isFull()) {
             errorsTotal.increment();    // ошибка
             noSeatsTotal.increment();   // индивидуальная метрика: нет мест
-            notificationService.notify("Отказ: нет мест (макс. " + training.getMaxParticipants() + ").");
+            notificationService.notify("Enrollment rejected: no seats available (capacity " + training.getMaxParticipants() + ").");
             return false;
         }
 
@@ -61,10 +61,10 @@ public class TrainingService {
         if (added) {
             repository.save(training);
             successTotal.increment();   // успех
-            notificationService.notify("Клиент " + client.getName() + " записан.");
+            notificationService.notify("Client " + client.getName() + " enrolled successfully.");
         } else {
             errorsTotal.increment();    // ошибка: уже записан
-            notificationService.notify("Клиент " + client.getName() + " уже записан.");
+            notificationService.notify("Client " + client.getName() + " is already enrolled.");
         }
         return added;
     }

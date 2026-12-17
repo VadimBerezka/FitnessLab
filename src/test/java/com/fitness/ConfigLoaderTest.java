@@ -19,6 +19,6 @@ class ConfigLoaderTest {
     }
     @Test void rejectsInvalidConfiguration() {
         var error = assertThrows(IllegalArgumentException.class, () -> ConfigLoader.load("config/invalid.properties"));
-        assertTrue(error.getMessage().contains("больше нуля"));
+        assertTrue(error.getMessage().contains("greater than zero"));
     }
 }

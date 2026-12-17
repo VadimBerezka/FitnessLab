@@ -3,22 +3,22 @@ package com.fitness.config;
 public final class ConfigCheck {
     private ConfigCheck() { }
     public static void main(String[] args) {
-        if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("Передайте путь к .properties и, при необходимости, --expect-invalid");
+        if (args.length < 1 || args.length > 2) throw new IllegalArgumentException("Provide a .properties file path and optional --expect-invalid flag");
         boolean expectInvalid = args.length == 2 && "--expect-invalid".equals(args[1]);
         AppConfig config;
         try {
             config = ConfigLoader.load(args[0]);
         } catch (IllegalArgumentException e) {
             if (expectInvalid) {
-                System.out.println("Ожидаемая ошибка конфигурации обнаружена: " + e.getMessage());
+                System.out.println("Expected configuration error detected: " + e.getMessage());
                 return;
             }
             throw e;
         }
-        if (expectInvalid) throw new IllegalStateException("ОШИБКА: некорректная конфигурация была принята");
+        if (expectInvalid) throw new IllegalStateException("ERROR: invalid configuration was accepted");
         String secret = System.getenv("FITNESS_ADMIN_SECRET");
-        if (secret == null || secret.isBlank()) throw new IllegalArgumentException("Не передан тестовый секрет из Jenkins Credentials");
-        if (!authorizeTrainingEdit(secret, secret)) throw new IllegalArgumentException("Тестовая административная операция запрещена");
+        if (secret == null || secret.isBlank()) throw new IllegalArgumentException("Jenkins test credential was not provided");
+        if (!authorizeTrainingEdit(secret, secret)) throw new IllegalArgumentException("Test administrative operation is not authorized");
         System.out.println("config: env=" + config.environment() + ", maxParticipants=" + config.maxParticipants() + ", durationMinutes=" + config.durationMinutes());
     }
 

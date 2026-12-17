@@ -1,7 +1,7 @@
 pipeline {
     agent any
     parameters {
-        choice(name: 'APP_ENV', choices: ['dev', 'test'], description: 'Конфигурация приложения')
+        choice(name: 'APP_ENV', choices: ['dev', 'test'], description: 'Select application environment')
     }
     environment {
         MAVEN_HOME = 'C:\\Apps\\apache-maven-3.9.16'
